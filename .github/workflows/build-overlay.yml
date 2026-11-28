@@ -59,16 +59,13 @@ jobs:
           import android.view.MotionEvent;
           import android.view.View;
           import android.view.WindowManager;
-          import android.webkit.WebSettings;
           import android.webkit.WebView;
-          import android.webkit.WebViewClient;
           import android.widget.FrameLayout;
           import android.widget.LinearLayout;
           import android.widget.TextView;
-          import java.io.ByteArrayOutputStream;
-          import java.io.InputStream;
 
           public class OverlayService extends Service {
+              static boolean running = false;
               private WindowManager wm;
               private WindowManager.LayoutParams lp;
               private FrameLayout root;
@@ -123,9 +120,9 @@ jobs:
                   TextView t = new TextView(this);
                   t.setText(text);
                   t.setTextColor(Color.WHITE);
-                  t.setTextSize(14);
+                  t.setTextSize(12);
                   t.setGravity(Gravity.CENTER);
-                  t.setLayoutParams(new LinearLayout.LayoutParams(dp(46), dp(40)));
+                  t.setLayoutParams(new LinearLayout.LayoutParams(dp(38), dp(40)));
                   t.setOnClickListener(l);
                   return t;
               }
@@ -150,7 +147,7 @@ jobs:
                   header.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(40)));
 
                   TextView title = new TextView(this);
-                  title.setText("  Chess Forge (tahan untuk geser)");
+                  title.setText(" Geser");
                   title.setTextColor(Color.parseColor("#a6b6c1"));
                   title.setTextSize(12);
                   title.setSingleLine(true);
@@ -164,20 +161,16 @@ jobs:
                   header.addView(kbBtn);
                   header.addView(sizeBtn);
                   header.addView(headerButton("-", v -> minimize()));
+                  header.addView(headerButton("FULL", v -> {
+                      Intent i = new Intent(this, LaunchActivity.class);
+                      i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+                      startActivity(i);
+                  }));
                   header.addView(headerButton("X", v -> stopSelf()));
                   panel.addView(header);
 
-                  web = new WebView(this);
-                  WebSettings s = web.getSettings();
-                  s.setJavaScriptEnabled(true);
-                  s.setDomStorageEnabled(true);
-                  s.setMediaPlaybackRequiresUserGesture(false);
-                  s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
-                  web.setWebViewClient(new WebViewClient());
-                  web.setBackgroundColor(Color.parseColor("#0d141c"));
-                  web.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
-                  web.loadDataWithBaseURL("https://chessforge.app.local/", readAsset("index.html"), "text/html", "utf-8", null);
-                  panel.addView(web);
+                  web = WebHolder.get(this);
+                  WebHolder.attach(panel, this, -1, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
                   root.addView(panel);
 
                   bubble = new TextView(this);
@@ -203,6 +196,7 @@ jobs:
                   lp.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN;
                   applySize();
                   wm.addView(root, lp);
+                  running = true;
               }
 
               private final View.OnTouchListener dragListener = new View.OnTouchListener() {
@@ -270,26 +264,12 @@ jobs:
                   wm.updateViewLayout(root, lp);
               }
 
-              private String readAsset(String name) {
-                  try (InputStream in = getAssets().open(name)) {
-                      ByteArrayOutputStream out = new ByteArrayOutputStream();
-                      byte[] buf = new byte[8192];
-                      int n;
-                      while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
-                      return out.toString("UTF-8");
-                  } catch (Exception e) {
-                      return "<h1>Gagal memuat index.html</h1>";
-                  }
-              }
-
               @Override
               public void onDestroy() {
+                  running = false;
                   if (root != null) {
                       try { wm.removeView(root); } catch (Exception ignored) { }
-                      if (web != null) {
-                          panel.removeView(web);
-                          web.destroy();
-                      }
+                      WebHolder.release(panel, getApplicationContext());
                       root = null;
                   }
                   super.onDestroy();
@@ -299,29 +279,173 @@ jobs:
           cat > $D/LaunchActivity.java <<'JAVA2'
           package com.contoh.chessforge.overlay;
 
+          import android.annotation.SuppressLint;
           import android.app.Activity;
           import android.content.Intent;
+          import android.graphics.Color;
+          import android.graphics.drawable.GradientDrawable;
           import android.net.Uri;
           import android.os.Build;
           import android.os.Bundle;
           import android.provider.Settings;
+          import android.util.TypedValue;
+          import android.view.Gravity;
+          import android.view.MotionEvent;
+          import android.view.View;
+          import android.view.ViewGroup;
+          import android.widget.FrameLayout;
+          import android.widget.TextView;
           import android.widget.Toast;
 
           public class LaunchActivity extends Activity {
+              private FrameLayout container;
+
+              private int dp(int v) {
+                  return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, getResources().getDisplayMetrics());
+              }
+
+              @SuppressLint("ClickableViewAccessibility")
               @Override
               protected void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
+                  getWindow().setStatusBarColor(Color.parseColor("#0d141c"));
+                  container = new FrameLayout(this);
+                  container.setBackgroundColor(Color.parseColor("#0d141c"));
+                  setContentView(container);
+
+                  TextView btn = new TextView(this);
+                  btn.setText("Overlay");
+                  btn.setTextColor(Color.parseColor("#0d141c"));
+                  btn.setTextSize(13);
+                  btn.setGravity(Gravity.CENTER);
+                  GradientDrawable bg = new GradientDrawable();
+                  bg.setColor(Color.parseColor("#72d5a5"));
+                  bg.setCornerRadius(dp(20));
+                  btn.setBackground(bg);
+                  btn.setAlpha(0.92f);
+                  FrameLayout.LayoutParams blp = new FrameLayout.LayoutParams(dp(78), dp(40));
+                  blp.gravity = Gravity.BOTTOM | Gravity.END;
+                  blp.setMargins(0, 0, dp(12), dp(96));
+                  container.addView(btn, blp);
+
+                  btn.setOnTouchListener(new View.OnTouchListener() {
+                      float tx, ty, sx, sy;
+                      boolean moved;
+
+                      @Override
+                      public boolean onTouch(View v, MotionEvent e) {
+                          switch (e.getAction()) {
+                              case MotionEvent.ACTION_DOWN:
+                                  tx = e.getRawX(); ty = e.getRawY(); sx = v.getTranslationX(); sy = v.getTranslationY(); moved = false;
+                                  return true;
+                              case MotionEvent.ACTION_MOVE:
+                                  float dx = e.getRawX() - tx, dy = e.getRawY() - ty;
+                                  if (Math.abs(dx) > dp(6) || Math.abs(dy) > dp(6)) moved = true;
+                                  v.setTranslationX(sx + dx);
+                                  v.setTranslationY(sy + dy);
+                                  return true;
+                              case MotionEvent.ACTION_UP:
+                                  if (!moved) startOverlay();
+                                  return true;
+                              default:
+                                  return false;
+                          }
+                      }
+                  });
+              }
+
+              private void startOverlay() {
                   if (!Settings.canDrawOverlays(this)) {
-                      Toast.makeText(this, "Izinkan 'Tampil di atas aplikasi lain' untuk Chess Forge, lalu buka aplikasinya lagi.", Toast.LENGTH_LONG).show();
+                      Toast.makeText(this, "Izinkan 'Tampil di atas aplikasi lain', lalu kembali dan tekan Overlay lagi.", Toast.LENGTH_LONG).show();
                       startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
-                  } else {
-                      Intent i = new Intent(this, OverlayService.class);
-                      if (Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i);
+                      return;
                   }
-                  finish();
+                  Intent i = new Intent(this, OverlayService.class);
+                  if (Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i);
+                  moveTaskToBack(true);
+              }
+
+              @Override
+              protected void onResume() {
+                  super.onResume();
+                  if (OverlayService.running) stopService(new Intent(this, OverlayService.class));
+                  WebHolder.attach(container, this, 0,
+                          new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+              }
+
+              @Override
+              protected void onDestroy() {
+                  WebHolder.release(container, this);
+                  super.onDestroy();
               }
           }
           JAVA2
+          cat > $D/WebHolder.java <<'JAVA3'
+          package com.contoh.chessforge.overlay;
+
+          import android.annotation.SuppressLint;
+          import android.content.Context;
+          import android.content.MutableContextWrapper;
+          import android.graphics.Color;
+          import android.view.ViewGroup;
+          import android.view.ViewParent;
+          import android.webkit.WebSettings;
+          import android.webkit.WebView;
+          import android.webkit.WebViewClient;
+          import java.io.ByteArrayOutputStream;
+          import java.io.InputStream;
+
+          /** Satu WebView dipakai bersama oleh layar penuh dan jendela mengambang, jadi state game ikut pindah. */
+          public class WebHolder {
+              static WebView web;
+              static MutableContextWrapper ctx;
+
+              @SuppressLint("SetJavaScriptEnabled")
+              static WebView get(Context c) {
+                  if (web == null) {
+                      Context app = c.getApplicationContext();
+                      ctx = new MutableContextWrapper(app);
+                      web = new WebView(ctx);
+                      WebSettings s = web.getSettings();
+                      s.setJavaScriptEnabled(true);
+                      s.setDomStorageEnabled(true);
+                      s.setMediaPlaybackRequiresUserGesture(false);
+                      s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
+                      web.setWebViewClient(new WebViewClient());
+                      web.setBackgroundColor(Color.parseColor("#0d141c"));
+                      web.loadDataWithBaseURL("https://chessforge.app.local/", readAsset(app, "index.html"), "text/html", "utf-8", null);
+                  }
+                  return web;
+              }
+
+              static void attach(ViewGroup parent, Context owner, int index, ViewGroup.LayoutParams lp) {
+                  get(owner);
+                  ViewParent p = web.getParent();
+                  if (p instanceof ViewGroup) ((ViewGroup) p).removeView(web);
+                  ctx.setBaseContext(owner);
+                  parent.addView(web, index, lp);
+              }
+
+              static void release(ViewGroup parent, Context owner) {
+                  if (web != null && web.getParent() == parent) {
+                      parent.removeView(web);
+                      ctx.setBaseContext(owner.getApplicationContext());
+                  }
+              }
+
+              static String readAsset(Context c, String name) {
+                  try (InputStream in = c.getAssets().open(name)) {
+                      ByteArrayOutputStream out = new ByteArrayOutputStream();
+                      byte[] buf = new byte[8192];
+                      int n;
+                      while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                      return out.toString("UTF-8");
+                  } catch (Exception e) {
+                      return "<h1>Gagal memuat index.html</h1>";
+                  }
+              }
+          }
+          JAVA3
           cat > android/app/src/main/AndroidManifest.xml <<'XML1'
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
@@ -338,7 +462,10 @@ jobs:
                   <activity
                       android:name=".LaunchActivity"
                       android:exported="true"
-                      android:theme="@android:style/Theme.Translucent.NoTitleBar">
+                      android:launchMode="singleTask"
+                      android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize|uiMode"
+                      android:windowSoftInputMode="adjustResize"
+                      android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
                       <intent-filter>
                           <action android:name="android.intent.action.MAIN" />
                           <category android:name="android.intent.category.LAUNCHER" />
