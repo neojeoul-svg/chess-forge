@@ -98,7 +98,7 @@ jobs:
               private WebView web;
               private FrameLayout webBox;
               private TextView fullBtn;
-              private int sizeMode = 2;
+              private int sizeMode = 3;
               private boolean typing = false;
               private int screenW, screenH;
 
@@ -258,7 +258,7 @@ jobs:
                   DisplayMetrics dm = getResources().getDisplayMetrics();
                   screenW = dm.widthPixels;
                   screenH = dm.heightPixels;
-                  float[] f = {0.52f, 0.62f, 0.82f, 0.97f};
+                  float[] f = {0.36f, 0.52f, 0.62f, 0.82f, 0.97f};
                   int w = (int) (Math.min(screenW, screenH) * f[sizeMode]);
                   int h = (int) Math.min(w * 1.4f, screenH * 0.78f);
                   int boxH = h - dp(40);
@@ -274,14 +274,15 @@ jobs:
                   web.setScaleX(sc);
                   web.setScaleY(sc);
                   int vis = w < dp(200) ? View.GONE : View.VISIBLE;
+                  if (vis == View.GONE && typing) toggleTyping();
                   kbBtn.setVisibility(vis);
                   fullBtn.setVisibility(vis);
-                  sizeBtn.setText(new String[]{"XS", "S", "M", "L"}[sizeMode]);
+                  sizeBtn.setText(new String[]{"XXS", "XS", "S", "M", "L"}[sizeMode]);
                   if (root.isAttachedToWindow()) wm.updateViewLayout(root, lp);
               }
 
               private void cycleSize() {
-                  sizeMode = (sizeMode + 1) % 4;
+                  sizeMode = (sizeMode + 1) % 5;
                   applySize();
               }
 
