@@ -12,14 +12,14 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - name: Siapkan proyek
         run: |
-          mkdir www && cp index.html www/
+          mkdir www && cp index*.html www/index.html
           npm init -y
           npm i @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/assets
           echo '{"appId":"com.contoh.chessforge","appName":"Chess Forge","webDir":"www"}' > capacitor.config.json
           npx cap add android
       - name: Pasang ikon
         run: |
-          mkdir assets && cp icon.png assets/icon-only.png && cp icon.png assets/icon-foreground.png
+          mkdir assets && cp icon*.png assets/icon-only.png && cp icon*.png assets/icon-foreground.png
           python3 - <<'PY'
           import zlib, struct
           w = h = 1024
