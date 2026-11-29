@@ -19,19 +19,12 @@ jobs:
           npx cap add android
       - name: Pasang ikon
         run: |
-          mkdir assets && cp icon*.png assets/icon-only.png && cp icon*.png assets/icon-foreground.png
-          python3 - <<'PY'
-          import zlib, struct
-          w = h = 1024
-          row = b'\x00' + bytes([20, 22, 26]) * w
-          raw = row * h
-          def chunk(t, d):
-              c = struct.pack('>I', len(d)) + t + d
-              return c + struct.pack('>I', zlib.crc32(t + d) & 0xffffffff)
-          png = b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 2, 0, 0, 0)) + chunk(b'IDAT', zlib.compress(raw)) + chunk(b'IEND', b'')
-          open('assets/icon-background.png', 'wb').write(png)
-          PY
-          npx capacitor-assets generate --android --iconBackgroundColor '#14161a' --iconBackgroundColorDark '#14161a'
+          mkdir assets iconpack
+          unzip -o icons*.zip -d iconpack
+          cp iconpack/app-only.png assets/icon-only.png
+          cp iconpack/app-fg.png assets/icon-foreground.png
+          cp iconpack/app-bg.png assets/icon-background.png
+          npx capacitor-assets generate --android
       - name: Bangun APK
         run: |
           npx cap sync android
