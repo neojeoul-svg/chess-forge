@@ -19,41 +19,12 @@ jobs:
           npx cap add android
       - name: Pasang ikon
         run: |
-          mkdir assets && cp overlay-icon*.png assets/icon-only.png && cp overlay-icon*.png assets/icon-foreground.png
-          python3 - <<'PY'
-          import zlib, struct
-          w = h = 1024
-          row = b'\x00' + bytes([20, 22, 26]) * w
-          raw = row * h
-          def chunk(t, d):
-              c = struct.pack('>I', len(d)) + t + d
-              return c + struct.pack('>I', zlib.crc32(t + d) & 0xffffffff)
-          png = b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 2, 0, 0, 0)) + chunk(b'IDAT', zlib.compress(raw)) + chunk(b'IEND', b'')
-          open('assets/icon-background.png', 'wb').write(png)
-          PY
-          (python3 -c "import PIL" 2>/dev/null || python3 -m pip install --break-system-packages pillow) && python3 - <<'LBL' || echo "label ikon dilewati"
-          from PIL import Image, ImageDraw, ImageFont
-          im = Image.open('assets/icon-only.png').convert('RGB')
-          d = ImageDraw.Draw(im)
-          box = (322, 758, 702, 832)
-          d.rounded_rectangle((box[0] - 5, box[1] - 5, box[2] + 5, box[3] + 5), radius=42, fill=(255, 255, 255))
-          d.rounded_rectangle(box, radius=37, fill=(46, 204, 113))
-          font = None
-          for p in ['/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', '/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf']:
-              try:
-                  font = ImageFont.truetype(p, 46)
-                  break
-              except Exception:
-                  pass
-          if font is None:
-              font = ImageFont.load_default(size=46)
-          t = 'OVERLAY'
-          bb = d.textbbox((0, 0), t, font=font)
-          d.text(((box[0] + box[2]) / 2 - (bb[0] + bb[2]) / 2, (box[1] + box[3]) / 2 - (bb[1] + bb[3]) / 2), t, font=font, fill=(8, 40, 20))
-          im.save('assets/icon-only.png')
-          im.save('assets/icon-foreground.png')
-          LBL
-          npx capacitor-assets generate --android --iconBackgroundColor '#14161a' --iconBackgroundColorDark '#14161a'
+          mkdir assets iconpack
+          unzip -o icons*.zip -d iconpack
+          cp iconpack/ovl-only.png assets/icon-only.png
+          cp iconpack/ovl-fg.png assets/icon-foreground.png
+          cp iconpack/ovl-bg.png assets/icon-background.png
+          npx capacitor-assets generate --android
       - name: Ganti ke mode jendela mengambang
         run: |
           npx cap sync android
