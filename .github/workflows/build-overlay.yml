@@ -15,7 +15,7 @@ jobs:
           mkdir www && cp index*.html www/index.html
           npm init -y
           npm i @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/assets
-          echo '{"appId":"com.contoh.chessforge.overlay","appName":"Chess Forge Overlay","webDir":"www"}' > capacitor.config.json
+          echo '{"appId":"com.contoh.chessforge.overlay","appName":"Chess FOL","webDir":"www"}' > capacitor.config.json
           npx cap add android
       - name: Pasang ikon
         run: |
